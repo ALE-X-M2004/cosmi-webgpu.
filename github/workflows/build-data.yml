@@ -1,0 +1,38 @@
+name: Build Cosmi Space Data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install NumPy
+        run: pip install numpy
+
+      - name: Build CF4, Gaia & 96^3 3D Cosmic Web binaries
+        run: python build_space_data.py
+
+      - name: Commit generated data folder
+        run: |
+          if [ ! -d data ] || [ -z "$(ls -A data)" ]; then
+            echo "No binary files generated in data/"
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Add CF4, Gaia & 96^3 Cosmic Web binaries"
+          git push
+          
